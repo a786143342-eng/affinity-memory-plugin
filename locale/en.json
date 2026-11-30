@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Affinity Memory",
+    "description": "Affinity-driven memory: local zero-delta filtering, discrete event scores, saturation, decay, and top-k recall."
+  }
+}

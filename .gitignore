@@ -1,0 +1,36 @@
+# 私人数据，一个字节都不许进仓库
+# data/ 里是表情包图库（memes.db 约 16 MB，还有几份同尺寸备份）
+data/
+backups/
+*.db
+*.db.bak-*
+*.jsonl
+state.json
+sessions.json
+persona.json
+qq-bridge.json
+
+# 改代码前留的副本，仓库不需要
+*.bak
+*.bak-*
+backup-*/
+
+# 本地试验用的一次性脚本
+_mw-test.mjs
+mw-test*
+
+# 运行时产物
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# 记忆正文和私人工作记录
+# 这几份是设计文档和任务表，里面全是真实对话与人物，公开前要单独过一遍
+# 先挡着，要放出来得先脱敏
+WORKLOG.md
+TASKS.json
+TASKS.json.bak-*
+COGNITION.md
+TESTIMONY.md
+TWIN-INTEGRATION.md

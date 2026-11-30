@@ -1,0 +1,44 @@
+{
+  "name": "@local/dsh-affinity-memory",
+  "version": "0.58.1",
+  "private": true,
+  "type": "module",
+  "description": "Affinity-driven memory layer: local zero-delta filtering, discrete event scores, saturation, decay, and top-k recall.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./engine": "./engine.js",
+    "./memo": "./memo.js",
+    "./self": "./self.js",
+    "./store": "./store.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "engine.js",
+    "memo.js",
+    "self.js",
+    "store.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "DESIGN.md",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "license": "MIT"
+}

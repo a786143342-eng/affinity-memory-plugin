@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Affinity Memory">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3b4cca"/>
+      <stop offset="1" stop-color="#7b2ff7"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="18" y1="18" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d9d2ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <path d="M32 47.5S18.5 39.2 18.5 29.6a7.7 7.7 0 0 1 13.5-5.1 7.7 7.7 0 0 1 13.5 5.1c0 9.6-13.5 17.9-13.5 17.9z" fill="url(#heart)" fill-opacity="0.16" stroke="url(#heart)" stroke-width="2.8" stroke-linejoin="round"/>
+  <circle cx="32" cy="53.5" r="2.1" fill="#ffffff" fill-opacity="0.9"/>
+  <circle cx="25.5" cy="53.5" r="1.4" fill="#ffffff" fill-opacity="0.55"/>
+  <circle cx="38.5" cy="53.5" r="1.4" fill="#ffffff" fill-opacity="0.55"/>
+</svg>

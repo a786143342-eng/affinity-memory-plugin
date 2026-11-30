@@ -1,0 +1,187 @@
+- insert:
+    - id: affinity-memory
+      name: '@local/dsh-affinity-memory'
+      config:
+        # 好感度条默认绑定的对象；多人物时由工具参数 person_id 指定。
+        defaultPerson: user
+        # 好感度总量上下限；默认 ±200，态度档位按比例缩放。
+        affinityMax: 200
+        affinityMin: -200
+        # delta=0 先按逻辑日暂存，日结时统一评分并压成一条四层账单；
+        # 暂存条数不限，避免“10 条才压”把同一天切碎。
+        # 旧字段，仅为兼容保留；压缩背景记忆不再当场加好感。
+        backgroundBonus: 1
+        # 周结折扣：weeklyGain = 当周零事件质量 × 活跃天数/7 × 本值。
+        # 0.5 表示“不加那么多分”，既不归零也不满额。
+        backgroundScale: 0.5
+        # 额度内每次寒暄给的少量好感加成（0.5 一档，允许小数）。
+        greetingBonus: 0.5
+        # 情绪层 v1.1：临时偏移、30/60/100 固化、分段衰减。
+        moodEnabled: false
+        emotionV2Enabled: true
+        emotionWindowHours: 2
+        emotionFormThreshold: 20
+        emotionHalfLifeHours: 2
+        emotionDecayAcceleration: 0.15
+        mixedMinShare: 0.4
+        emotionAccelerationHours: 3
+        emotionAccelerationStep: 0.1
+        logicalDayIdleHours: 8
+        maxLogicalDayHours: 20
+        dailyMinEvents: 3
+        recallNeutralBonus: 0.1
+        # 回忆结算还会叠加心情/情绪偏移：mood/100*scale + emotionNet/100*scale。
+        recallMoodBonusScale: 0.2
+        recallEmotionBonusScale: 0.1
+        # 精力：上限/每小时恢复/每条消息消耗/低精力阈值与正面好感折半。
+        energyMax: 100
+        energyRecoverPerHour: 10
+        energyCostPerMessage: 5
+        # 按字数扣精力：1 + 字数/40，夹在 min..max 之间。
+        energyCostMin: 1
+        energyCostMax: 5
+        energyCostCharsPerPoint: 15
+        # 需要模型判断的消息，在基础消耗上额外加 10%。
+        energyJudgeExtraPercent: 0.1
+        # 图片/视频/链接/表情包额外消耗（占基础消耗比例，合计最多 10%）。
+        energyImageExtraPercent: 0.1
+        energyVideoExtraPercent: 0.1
+        energyLinkExtraPercent: 0.05
+        energyStickerExtraPercent: 0.01
+        energyLowThreshold: 30
+        energyLowPositiveMultiplier: 0.5
+        # 心情乘数：情绪偏移超过阈值时对 delta 的倍率。
+        moodHighThreshold: 30
+        moodHighMultiplier: 1.2
+        moodLowMultiplier: 0.8
+        # 回忆暴击：命中几个绝对标签算暴击，以及暴击的临时重要度加成。
+        criticalHitTagCount: 3
+        criticalHitBoost: 3
+        tempIdleDecayHours: 2
+        tempIdleDecayRate: 0.8
+        moodPeak: 100
+        # 心情是 episode，不是常驻高位：涨得慢一点，顶部衰减快一点。
+        moodPerDelta: 1.2
+        moodZeroStep: 1
+        moodStepMax: 8
+        moodThresholds: [30, 60, 100]
+        moodFixRatios: [0.3, 0.4, 0.5]
+        moodDecayPerHour: 15
+        moodDecayLowMultiplier: 2
+        moodDecayMidMultiplier: 1
+        moodDecayHighMultiplier: 0.8
+        moodMemoryMinPeak: 5
+        # 情绪是全局状态；非触发者只承受 60% 的情绪效果。
+        moodNonParticipantFactor: 0.6
+        # 事件重要度：重要度对记忆优先级的加成，以及过期后的断崖倍率。
+        importanceWeight: 0.2
+        expiredPenalty: 0.15
+        # 分层记忆：优先级达到多少时给 detail / summary / headline。
+        detailPriorityThreshold: 8
+        headlinePriorityThreshold: 3
+        # 每天最多把几条纯寒暄（早上好/晚安）记成 0 事件；-1 = 不限制。
+        dailyGreetingQuota: 3
+        # 除寒暄外的其它 0 事件（纯应答/事务/系统讨论）每日上限；-1 = 不限制。
+        dailyZeroQuota: -1
+        # 旧字段，仅兼容保留；新路径按周结，不再按日加分。
+        dailyBackgroundGainCap: 10
+        # 同类 0 事件的最小间隔（分钟）；间隔内的后续同类消息算连续事件，
+        # 不记录、不计数。0 = 关闭冷却。
+        zeroCooldownMinutes: 5
+        # 寒暄单独用更长的冷却（小时）：早上好/中午好/晚上好不必每条都算。
+        greetingCooldownHours: 6
+        greetingBlockHours: 8
+        # 同一人物、同一情绪源的连续事件窗口（分钟）。
+        continuousWindowMinutes: 30
+        # 每次连续事件/情绪标签重复的饱和递减与封顶。
+        saturationStep: 0.1
+        saturationCap: 0.5
+        # 同档正面记忆比负面高多少（0.05 = +5%）。
+        positiveBias: 0.05
+        # 每日基础衰减率；|delta| 越大衰减越慢。
+        baseDecayPerDay: 0.03
+        # 艾宾浩斯间隔效应：召回成功会给记忆增加稳定性，衰减变慢。
+        memorySpacingEnabled: true
+        memoryStabilityStep: 0.25
+        # 召回打分里的 IDF：稀有查询词的记忆优先，不是硬过滤。
+        idfEnabled: true
+        # 临时重要度在多少小时后真正清零。
+        tempImportanceClearHours: 24
+        # 事件聚类只做视图，不合并原始记忆。
+        eventClusterEnabled: true
+        eventClusterWindowHours: 72
+        eventClusterMinShared: 2
+        # 画像防污染：只有一条证据时压低关系/主题认知置信度。
+        cognitionGuardEnabled: false
+        # 赛博死亡：0=关闭；超过 N 天无互动进入 fading，再 N 天 memorial。
+        # 赛博死亡改成关系活力曲线：不再用固定天数当死亡线。
+        # 活力从 1 开始按半衰期指数下降；半衰期随互动次数和正面好感变长。
+        cyberDeathEnabled: false
+        cyberHalfLifeDays: 75
+        cyberFadingThreshold: 0.35
+        cyberMemorialThreshold: 0.12
+        # 闲置越久，记忆细节越模糊：14 天后开始，120 天到最低清晰度；
+        # 回来时每说一句恢复一档，不会猛然全部记起。
+        idleBlurEnabled: true
+        idleBlurStartDays: 14
+        idleBlurDeepDays: 120
+        idleBlurMinClarity: 0.3
+        idleBlurRecoveryStep: 0.12
+        # 口头禅双窗口：短窗口看最近，长窗口看长期习惯。
+        catchphraseShortHours: 6
+        catchphraseLongDays: 14
+        catchphraseMinShort: 2
+        catchphraseMinLong: 3
+        # 好感度为负时负面记忆的加速淡忘倍率。
+        negativeAcceleration: 1.5
+        # 每类候选上限与手动召回最终注入 top-k。
+        candidateCap: 20
+        minPerClass: 3
+        injectTopK: 5
+        relevanceThreshold: 0.08
+        # 自动回忆：绝对相关性门槛 + 动态预算（复杂 8 行 / 简短 5 行），
+        # 先多取候选，再按字符预算压缩、去重。
+        autoRecallThreshold: 0.22
+        autoRecallRelevance: 0.12
+        autoRecallTopK: 8
+        autoRecallMaxLines: 8
+        autoRecallSimpleLines: 5
+        autoRecallMaxChars: 1200
+        autoRecallSummaryChars: 180
+        # 备忘录：每轮额外强制召回 3–4 条，只在备忘录内部排序。
+        memoRecallMin: 3
+        memoRecallMax: 4
+        memoContextEnabled: true
+        # 对象画像：每轮注入精简摘要，不写记忆、不加好感。
+        profileContextEnabled: true
+        # 自我画像：用户要求先禁用，数据保留；未得到新设计前不要打开。
+        selfProfileEnabled: false
+        # 即使总开关打开，也只用这里的开关控制是否注入身份提示。
+        selfContextEnabled: true
+        # 情绪标签匹配时的召回偏好倍率（不是硬过滤）。
+        emotionRecallBoost: 1.3
+        # 背景记忆的底线权重。
+        backgroundFloor: 0.5
+        # 本地判零只看不超过多少字的回复。
+        localZeroMaxChars: 24
+        # 回合结束兜底：本地和模型都没记的消息由它补 0；日志会标 judge_source。
+        fallbackMaxChars: 200
+        fallbackDailyQuota: 20
+        # 本地学习：模型判过 delta=0 的类型，下次本地直接判零的相似度阈值。
+        learnedZeroThreshold: 0.72
+        # 本地拿不准的消息先等模型几轮，仍不判断才兜底。
+        reviewAttempts: 2
+        reviewQueueMax: 10
+        # 侧面描写/道听途说的好感折扣与加速遗忘倍率。
+        thirdPartyDiscount: 0.5
+        thirdPartyDecayMultiplier: 2
+        # 人物标签：直接认识 / 听说过的闲置寿命、归档阈值与总好感衰减。
+        personTTLDays: 60
+        personHeardTTLDays: 14
+        personArchiveAffinity: 3
+        personArchivePriority: 5
+        personDecayPerDay: 0.002
+        personBackgroundDecayMultiplier: 2
+        maxPersons: 50
+        # 留空 = 当前 profile 目录下的 affinity-memory/；也可指定绝对路径。
+        dataDir: ''
