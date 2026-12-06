@@ -633,7 +633,7 @@ export function absoluteTags(text, limit = 8) {
     const clean = String(word ?? '').trim();
     if (!clean || stop.has(clean) || seen.has(clean)) return;
     seen.add(clean);
-    tags.push(`${category}:${clean}`);
+    tags.push(`${category}:${/^[A-Za-z0-9]/.test(clean) ? clean.toLowerCase() : clean}`);
   };
   const quoted = raw.match(/[「“"]([^」”"]{2,12})[」”"]/gu) ?? [];
   for (const value of quoted) push(value.slice(1, -1), '名称');
