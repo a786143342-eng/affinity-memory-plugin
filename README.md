@@ -1,10 +1,31 @@
-# 好感度记忆插件（affinity-memory）v0.58.0
+# 好感度记忆（affinity-memory）
 
-叠加在 DSH 上的薄记忆层：把「好感度变动量」当成记忆显著性信号，用离散档位记录事件；零事件先记当日账单，周末再按覆盖率打折结算。好感度总量只影响态度和优先级，不直接改写事实。
+> 给 AI 助手一层会「记情绪」的记忆：它记住的不是聊天记录，而是**哪句话让关系变了**。
 
-- 包名：`@local/dsh-affinity-memory`
-- 当前构建：`0.58.0`
-- 测试：`node --test test/*.test.mjs`（155 通过）
+- **一句话**：把好感度的变动量当成记忆显著性信号，只让真正有情绪落点的话沉淀成长期记忆，其余按天结账。
+- **装在哪**：DSH（DeepSeek Harness）的本地插件，包名 `@local/dsh-affinity-memory`；数据只落在自己机器上。
+- **现状**：单人自用中，`0.58.1`，`node --test test/*.test.mjs` 155 项通过。
+- **先看这条**：它治不了上下文爆和会话过大 → 见下面「它治不了什么」。
+
+## 三十秒上手
+
+```bash
+git clone https://github.com/a786143342-eng/affinity-memory-plugin.git
+cd affinity-memory-plugin
+pnpm install
+```
+
+然后让 DSH 认识它：把这份目录 link 进 profile 的 `node_modules/@local/dsh-affinity-memory`，
+再在 `cordis.patch.yml` 里插一条
+
+```yaml
+- insert:
+    - id: affinity-memory
+      name: '@local/dsh-affinity-memory'
+```
+
+重启 DSH，工具表里出现 `affinity_observe` / `affinity_recall` 就算装好了。
+默认数据目录是当前 profile 下的 `affinity-memory/`，可用 `dataDir` 改。
 
 ## 它做什么
 
