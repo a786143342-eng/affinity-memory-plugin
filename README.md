@@ -1,3 +1,5 @@
+中文 | [English](README.en.md)
+
 # 好感度记忆（affinity-memory）
 
 > 给 AI 助手一层会「记情绪」的记忆：它记住的不是聊天记录，而是**哪句话让关系变了**。
