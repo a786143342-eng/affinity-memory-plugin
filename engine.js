@@ -6213,6 +6213,10 @@ export class AffinityEngine {
     const sourceSummary = String(entry.summary ?? '').trim() || '一段记忆';
     const summary = `${dayKey ? `${dayKey}：` : ''}回忆了「${sourceSummary}」${count} 次（今日尚未日结）`;
     const layers = buildMemoryLayers(summary, summary, ['回忆']);
+    // 标题层也要保住「尚未日结」：记忆变糊时会退到 L3 用标题，
+    // 标题截在二十来字正好把标记吃掉，读的人就分不清结算没结算。
+    const shortSource = sourceSummary.length > 8 ? `${sourceSummary.slice(0, 8)}…` : sourceSummary;
+    layers.headline = `${dayKey ? `${dayKey.slice(5)} ` : ''}回忆「${shortSource}」${count} 次（今日尚未日结）`;
     return {
       id: `pending_recall_${String(entry.key).replace(/[^a-zA-Z0-9_-]/g, '_')}`,
       backgroundId: null,
@@ -7004,7 +7008,9 @@ export class AffinityEngine {
       };
     });
 
-    const cognition = this.cognitionContext(person.id, { query, limit: 2 });
+    // 时间必须一路传下去：不给 now，认知上下文会退回真实时钟，
+    // 按「四十二天没联系」算清晰度，把这次回忆要用的层一起降掉。
+    const cognition = this.cognitionContext(person.id, { query, limit: 2, now });
     const testimonies = this.testimonyContext({ query, limit: 3, now });
     const sideMemories = this.sideRecall({ personId: person.id, query, topK: 3, now });
     let note = null;
