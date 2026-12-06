@@ -44,6 +44,10 @@ export const inject = ['tools', 'systemPrompt'];
 export const BUILD = '0.58.1';
 
 const TOOL_TEXT = (text) => [{ type: 'text', text }];
+// 会话关着的时候 execute 回的是 {enabled:false, note}；render 先过这一道，
+// 别把拒绝理由吞成 undefined 或者假装成「没有找到」「已写回」。
+const DISABLED_NOTE = '当前会话未启用好感记忆。';
+const disabledText = (value) => (value?.enabled === false ? (value.note ?? DISABLED_NOTE) : '');
 
 const KNOWLEDGE_KIND_LABELS = {
   rule: '规则',
@@ -1172,6 +1176,13 @@ export function apply(ctx, config = {}) {
   const ensurePrimaryCard = (engine) => {
     if (!engine || primaryCards.has(engine)) return;
     try {
+      // 空库里不提前建卡：建卡挪到第一条真实事件落盘之后，没开过的窗口不会凭空多出一张人物卡。
+      const snapshot = engine.state ?? {};
+      const used = (snapshot.memories?.length ?? 0)
+        + (snapshot.knowledge?.length ?? 0)
+        + (snapshot.memos?.length ?? 0)
+        + Object.keys(snapshot.persons ?? {}).length;
+      if (used === 0) return;
       const card = engine.getPersonCard(ownerPersonId);
       if (!card?.known) {
         engine.setPersonCard(ownerPersonId, {
@@ -1194,8 +1205,17 @@ export function apply(ctx, config = {}) {
     }
   };
   const engineForSession = (sessionId) => {
-    const engine = manager.engineFor(memorySessionId(sessionId))
-      ?? (config.dataDir ? manager.engineFor('__default__') : null);
+    // 有会话身份、但那个会话没开好感度 -> 不给引擎，也不回落到兜底库。
+    // 兜底库只留给「根本没有会话身份」的调用（测试、无会话嵌入），那些调用由
+    // config.dataDir 显式开过 __default__，不是替真实窗口接盘。
+    const key = memorySessionId(sessionId);
+    if (!key) {
+      const fallback = config.dataDir ? manager.engineFor('__default__') : null;
+      if (fallback) ensurePrimaryCard(fallback);
+      return fallback;
+    }
+    if (!manager.isEnabled(key)) return null;
+    const engine = manager.engineFor(key);
     if (engine) ensurePrimaryCard(engine);
     return engine;
   };
@@ -2028,6 +2048,7 @@ export function apply(ctx, config = {}) {
           if (value.memos.length === 0) return TOOL_TEXT('没有备忘录。');
           return TOOL_TEXT(value.memos.map((memo) => `- [${memo.layer}·${memo.kindLabel}][${memo.statusLabel}][${memo.dueLabel}] ${memo.text}`).join('\n'));
         }
+        if (value?.enabled === false) return TOOL_TEXT(value.note ?? '当前会话未启用好感记忆。');
         if (value?.ok === false) return TOOL_TEXT(value.note ?? '备忘录操作失败。');
         return TOOL_TEXT(`备忘录：${value.text}\n层级：${value.layer}\n状态：${value.statusLabel}\n截止：${value.dueLabel}\n重要度：${value.importance}`);
       },
@@ -2531,7 +2552,7 @@ export function apply(ctx, config = {}) {
     },
     output: {
       schema: { type: 'object', additionalProperties: true },
-      render: (_args, value) => TOOL_TEXT(value?.known
+      render: (_args, value) => TOOL_TEXT(disabledText(value) || (value?.known
         ? [
             `人物卡：${value.displayName || value.personId}`,
             `ID：${value.personId}`,
@@ -2542,7 +2563,7 @@ export function apply(ctx, config = {}) {
             `好感：${Number(value.totalAffinity ?? 0).toFixed(1)}`,
             value.notes ? `备注：${value.notes}` : '',
           ].filter(Boolean).join('\n')
-        : `没有找到「${value?.personId ?? ''}」的人物卡。`),
+        : `没有找到「${value?.personId ?? ''}」的人物卡。`)),
     },
     execute(args, exec) {
       const engine = engineForExec(exec);
@@ -2609,9 +2630,9 @@ export function apply(ctx, config = {}) {
     },
     output: {
       schema: { type: 'object', additionalProperties: true },
-      render: (_args, value) => TOOL_TEXT(Array.isArray(value?.links) && value.links.length > 0
+      render: (_args, value) => TOOL_TEXT(disabledText(value) || (Array.isArray(value?.links) && value.links.length > 0
         ? value.links.map((row) => `→ ${row.sessionId}${row.label ? `（${row.label}）` : ''}`).join('\n')
-        : '当前会话没有链接。'),
+        : '当前会话没有链接。')),
     },
     execute(args, exec) {
       const engine = engineForExec(exec);
@@ -2650,9 +2671,9 @@ export function apply(ctx, config = {}) {
     },
     output: {
       schema: { type: 'object', additionalProperties: true },
-      render: (_args, value) => TOOL_TEXT(Array.isArray(value?.phrases) && value.phrases.length > 0
+      render: (_args, value) => TOOL_TEXT(disabledText(value) || (Array.isArray(value?.phrases) && value.phrases.length > 0
         ? value.phrases.map((row) => `${row.tag} · 短 ${row.shortCount} / 长 ${row.longCount}${row.dualWindow ? ' · 双窗口' : ''}`).join('\n')
-        : '还没有形成口头禅。'),
+        : '还没有形成口头禅。')),
     },
     execute(args, exec) {
       const engine = engineForExec(exec);
@@ -2687,7 +2708,7 @@ export function apply(ctx, config = {}) {
     },
     output: {
       schema: { type: 'object', additionalProperties: true },
-      render: (_args, value) => TOOL_TEXT([
+      render: (_args, value) => TOOL_TEXT(disabledText(value) || [
         `旧背景迁移：${value?.dryRun ? 'dry-run' : '已写回'}`,
         `组 ${value?.groups ?? 0}，源记录 ${value?.sourceRows ?? 0}`,
         ...(value?.plans ?? []).slice(0, 12).map((plan) => `${plan.day} · ${plan.personId} · ${plan.sourceIds.length} 条 → ${plan.newId}`),

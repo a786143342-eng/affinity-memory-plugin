@@ -49,6 +49,19 @@ function harness(config) {
   };
 }
 
+// 会话默认是关着的：要测「开着的会话怎么走」，先把登记表写出来再 apply。
+function enableSession(directory, sessionId) {
+  fs.writeFileSync(
+    path.join(directory, 'sessions.json'),
+    JSON.stringify({
+      version: 1,
+      legacyAdopted: true,
+      sessions: { [sessionId]: { enabledAt: new Date().toISOString(), enabled: true } },
+    }),
+    'utf8',
+  );
+}
+
 test('post-compaction brief keeps concrete events and drops background buckets', () => {
   const brief = buildCompactionBrief({
     memories: [
@@ -68,6 +81,7 @@ test('post-compaction brief keeps concrete events and drops background buckets',
 test('plugin registers fifteen tools and handles a user message', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'affinity-plugin-test-'));
   try {
+    enableSession(directory, 'session-1');
     const { tools, contexts, session } = harness({
       dataDir: directory,
       defaultPerson: 'user',
@@ -76,6 +90,12 @@ test('plugin registers fifteen tools and handles a user message', () => {
       zeroCooldownMinutes: 0,
       selfProfileEnabled: true,
     });
+    // 这条用例全程只有 session-1 一个会话：调用处没带会话身份时补上，
+    // 否则每次断言读到的是兜底库，不是这个会话的记忆。
+    for (const definition of tools.values()) {
+      const original = definition.execute;
+      definition.execute = (args, exec) => original(args, exec?.agent ? exec : { agent: { id: 'session-1' } });
+    }
     assert.deepEqual([...tools.keys()].sort(), [
       'affinity_background_migrate',
       'affinity_catchphrase',
@@ -238,6 +258,7 @@ test('plugin registers fifteen tools and handles a user message', () => {
 test('agent-scoped pre-step hook classifies a restored session message', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'affinity-plugin-test-'));
   try {
+    enableSession(directory, 'restored-session');
     const { tools, agentCreated } = harness({ dataDir: directory, defaultPerson: 'user' });
     const handlers = new Map();
     const agent = {
@@ -270,7 +291,7 @@ test('agent-scoped pre-step hook classifies a restored session message', () => {
       },
     );
     assert.equal(nextCalled, true);
-    const status = tools.get('affinity_status').execute({}, {});
+    const status = tools.get('affinity_status').execute({}, { agent: { id: 'restored-session' } });
     assert.equal(status.zeroStreak, 1);
     assert.equal(status.backgroundGainCap, 10);
     assert.ok(status.backgroundGainToday >= 0);
@@ -283,6 +304,7 @@ test('agent-scoped pre-step hook classifies a restored session message', () => {
 test('agent-scoped turn-stopping steers while a review is pending', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'affinity-plugin-test-'));
   try {
+    enableSession(directory, 'restored-session');
     const { tools, agentCreated } = harness({
       dataDir: directory,
       defaultPerson: 'user',
@@ -303,6 +325,8 @@ test('agent-scoped turn-stopping steers while a review is pending', () => {
       },
     };
     agentCreated(agent);
+    // 状态要从这个会话自己的引擎读：空 exec 没有会话身份，读到的是兜底库。
+    const statusOf = () => tools.get('affinity_status').execute({}, { agent: { id: 'restored-session' } });
     const preStep = handlers.get('agent/pre-step');
     preStep(
       {
@@ -317,14 +341,14 @@ test('agent-scoped turn-stopping steers while a review is pending', () => {
       },
       () => Promise.resolve({ kind: 'allow' }),
     );
-    assert.equal(tools.get('affinity_status').execute({}, {}).zeroStreak, 0);
+    assert.equal(statusOf().zeroStreak, 0);
     assert.equal(typeof handlers.get('agent/turn-stopping'), 'function');
-    assert.ok(tools.get('affinity_status').execute({}, {}).pendingReview);
+    assert.ok(statusOf().pendingReview);
     handlers.get('agent/turn-stopping')();
-    assert.equal(tools.get('affinity_status').execute({}, {}).zeroStreak, 0);
+    assert.equal(statusOf().zeroStreak, 0);
     assert.equal(steers.length, 1);
     handlers.get('agent/turn-stopping')();
-    const status = tools.get('affinity_status').execute({}, {});
+    const status = statusOf();
     assert.equal(steers.length, 2);
     assert.equal(status.zeroStreak, 0);
     assert.ok(status.pendingReview);
