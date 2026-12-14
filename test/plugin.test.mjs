@@ -295,7 +295,7 @@ test('agent-scoped pre-step hook classifies a restored session message', () => {
     assert.equal(status.zeroStreak, 1);
     assert.equal(status.backgroundGainCap, 10);
     assert.ok(status.backgroundGainToday >= 0);
-    assert.equal(status.build, '0.58.1');
+    assert.equal(status.build, '0.59.0');
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

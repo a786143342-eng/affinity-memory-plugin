@@ -164,6 +164,29 @@ export class SessionManager {
     return true;
   }
 
+  /** 会话被归档：留住数据，但从面板上撤下来，不再占一个入口。 */
+  archive(sessionId) {
+    const entry = this.registry.sessions[sessionId];
+    if (!entry) return false;
+    if (entry.archived === true) return false;
+    entry.archived = true;
+    entry.archivedAt = new Date().toISOString();
+    this.#saveRegistry();
+    this.engines.delete(sessionId);
+    return true;
+  }
+
+  /** 取消归档：面板入口放回来，数据一直在。 */
+  unarchive(sessionId) {
+    const entry = this.registry.sessions[sessionId];
+    if (!entry) return false;
+    if (entry.archived !== true) return false;
+    delete entry.archived;
+    delete entry.archivedAt;
+    this.#saveRegistry();
+    return true;
+  }
+
   remove(sessionId) {
     const entry = this.registry.sessions[sessionId];
     if (!entry) return { removed: false, backup: null };
@@ -203,7 +226,7 @@ export class SessionManager {
 
   list(engineFor = (sessionId) => this.engineFor(sessionId)) {
     return Object.entries(this.registry.sessions)
-      .filter(([, entry]) => entry.enabled !== false)
+      .filter(([, entry]) => entry.enabled !== false && entry.archived !== true)
       .map(([sessionId, entry]) => {
         let summary = null;
         try {

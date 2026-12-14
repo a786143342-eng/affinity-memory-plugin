@@ -74,7 +74,7 @@ export const KNOWLEDGE_STABILITY_DAYS = Object.freeze({
 export const DEFAULTS = Object.freeze({
   defaultPerson: 'user',
   affinityMin: -200,
-  affinityMax: 350,
+  affinityMax: 300,
   thirdPartyDiscount: 0.5,
   thirdPartyDecayMultiplier: 2,
   personTTLDays: 60,
@@ -2405,16 +2405,23 @@ export class AffinityEngine {
     const entries = this.selfEntries();
     if (entries.length === 0) return null;
     const pick = (section) => entries.find((entry) => entry.section === section) ?? null;
+    // 每个分区只取第一条会让「我的倾向」后面的条目（比如形象）永远进不了上下文
+    const joinSection = (sections, cap) => {
+      const rows = entries.filter((entry) => sections.includes(entry.section));
+      if (!rows.length) return null;
+      // 保留全部，只做个上限保护，别把上下文撑爆
+      return { text: rows.slice(0, cap).map((entry) => String(entry.text ?? '')).join('；') };
+    };
     const identityAll = entries.filter((entry) => entry.section === 'identity');
     const identity = identityAll.length
       ? { text: identityAll.map((entry) => String(entry.text ?? '')).join('；') }
       : null;
-    const boundary = pick('boundary');
-    const commitment = pick('commitment');
-    const trait = pick('trait') ?? pick('preference');
-    const focus = pick('focus');
+    const boundary = joinSection(['boundary'], 4);
+    const commitment = joinSection(['commitment'], 4);
+    const trait = joinSection(['trait', 'preference'], 8);
+    const focus = joinSection(['focus'], 3);
     const line = (label, entry) => (entry
-      ? `${label}：${String(entry.text ?? '').slice(0, 90)}`
+      ? `${label}：${Array.isArray(entry.texts) ? entry.texts.join('；') : String(entry.text ?? '').slice(0, 200)}`
       : null);
     return [
       '【我是谁·我目前对自己的理解，不是判决】',

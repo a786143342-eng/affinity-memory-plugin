@@ -2689,7 +2689,7 @@ test('side memories stay separate from affinity, counts, and local recall', () =
     assert.equal(remembered.memories.length, 0);
     assert.equal(remembered.sideMemories.length, 1);
     assert.match(remembered.sideMemories[0].summary, /不加糖的咖啡/);
-    assert.equal(remembered.sideMemories[0].affinity_attention, 1.114);
+    assert.equal(remembered.sideMemories[0].affinity_attention, 1.133);
     assert.match(remembered.note, /妹妹/);
 
     const prompt = engine.autoRecall({
@@ -2902,10 +2902,10 @@ test('target attention and source credibility are bounded and affinity-neutral',
       now,
     });
 
-    assert.equal(high.attention_weight, 1.114);
-    assert.equal(low.attention_weight, 0.886);
-    assert.equal(high.source_credibility_weight, 1.086);
-    assert.equal(low.source_credibility_weight, 0.914);
+    assert.equal(high.attention_weight, 1.133);
+    assert.equal(low.attention_weight, 0.867);
+    assert.equal(high.source_credibility_weight, 1.1);
+    assert.equal(low.source_credibility_weight, 0.9);
     assert.ok(high.confidence > low.confidence);
     assert.equal(high.source_affinity_at_record, 200);
     assert.equal(low.source_affinity_at_record, -200);

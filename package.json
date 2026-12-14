@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-affinity-memory",
-  "version": "0.58.1",
+  "version": "0.59.0",
   "private": true,
   "type": "module",
   "description": "Affinity-driven memory layer: local zero-delta filtering, discrete event scores, saturation, decay, and top-k recall.",

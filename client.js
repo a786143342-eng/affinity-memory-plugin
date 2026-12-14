@@ -3980,7 +3980,7 @@ window.__ModuleLoader__.load({
     }
 
     function PageHeader({ data, personInfo, onSettings, onClose, t }) {
-      const max = Number(personInfo.maxAffinity ?? data.settings?.affinityMax ?? 200);
+      const max = Number(personInfo.maxAffinity ?? data.settings?.affinityMax ?? 300);
       const current = Number(personInfo.currentAffinity ?? personInfo.totalAffinity ?? 0);
       const isRelation = personInfo.affinityTarget === false;
       return h(React.Fragment, null,
@@ -4134,7 +4134,7 @@ window.__ModuleLoader__.load({
           visible.map((entry) => {
             const active = entry.personId === activeId;
             const isRelation = entry.affinityTarget === false;
-            const max = Number(entry.maxAffinity ?? 200);
+            const max = Number(entry.maxAffinity ?? 300);
             const current = Number(entry.currentAffinity ?? entry.totalAffinity ?? 0);
             const ratio = max > 0 ? Math.max(0, Math.min(1, current / max)) : 0;
             const initial = String(entry.displayName || entry.personId || '?').trim().slice(0, 1).toUpperCase();
@@ -6103,7 +6103,7 @@ window.__ModuleLoader__.load({
           peopleFiltered.map((entry) => {
             const active = entry.personId === personInfo.personId;
             const isRelation = entry.affinityTarget === false;
-            const max = Number(entry.maxAffinity ?? 200);
+            const max = Number(entry.maxAffinity ?? 300);
             const current = Number(entry.currentAffinity ?? entry.totalAffinity ?? 0);
             const ratio = max > 0 ? Math.max(0, Math.min(1, current / max)) : 0;
             const stateLabel = STATE_LABELS[entry.state] ?? entry.state;
@@ -6740,7 +6740,7 @@ window.__ModuleLoader__.load({
           unit: `/ ${limitText(personInfo.maxAffinity)}`,
           icon: 'affinity',
           accent: '#d57a8a',
-          ratio: (Number(personInfo.currentAffinity ?? personInfo.totalAffinity) || 0) / (Number(personInfo.maxAffinity) || 200),
+          ratio: (Number(personInfo.currentAffinity ?? personInfo.totalAffinity) || 0) / (Number(personInfo.maxAffinity) || 300),
           sub: [
             `长期 ${affinityText(personInfo.totalAffinity)} · 临时 ${moodText(personInfo.tempAffinity ?? 0)}`,
             `当前态度 ${affinityText(personInfo.currentAffinity ?? personInfo.totalAffinity)} · ${personInfo.tier?.label ?? '—'}`,

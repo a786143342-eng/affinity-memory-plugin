@@ -28,6 +28,25 @@ import * as memeWiki from './meme-wiki.js';
 import * as memes from './memes.js';
 import * as memesUpdate from './memes-update.js';
 
+// DSH 把归档会话记在 storages/workspace.json 的 global.archivedSessionIds 里。
+// 插件自己那份标记只能覆盖「钩子加上之后」的归档，老会话要靠这个名单。
+let dshArchiveCache = { at: 0, ids: new Set() };
+function dshArchivedSessionIds() {
+  try {
+    const home = os.homedir();
+    const file = path.join(home, '.dsh', 'storages', 'workspace.json');
+    const stat = fs.statSync(file);
+    if (stat.mtimeMs === dshArchiveCache.at) return dshArchiveCache.ids;
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const list = raw?.global?.archivedSessionIds;
+    const ids = new Set(Array.isArray(list) ? list.map(String) : []);
+    dshArchiveCache = { at: stat.mtimeMs, ids };
+    return ids;
+  } catch {
+    return dshArchiveCache.ids;
+  }
+}
+
 /** 梗百科开关：默认开，config.memeWiki 传 false 或 'off' 就关。 */
 function memeWikiEnabled(config = {}) {
   const v = config?.memeWiki;
@@ -41,7 +60,7 @@ const DOUYIN_CARDS = { value: null };
 
 export const name = 'affinity-memory';
 export const inject = ['tools', 'systemPrompt'];
-export const BUILD = '0.58.1';
+export const BUILD = '0.59.0';
 
 const TOOL_TEXT = (text) => [{ type: 'text', text }];
 // 会话关着的时候 execute 回的是 {enabled:false, note}；render 先过这一道，
@@ -146,14 +165,14 @@ function numberList(value, fallback) {
 }
 
 function normalizeConfig(config = {}) {
-  const maxAffinity = numberSetting(config.affinityMax, 200);
+  const maxAffinity = numberSetting(config.affinityMax, 300);
   const minAffinity = numberSetting(config.affinityMin, -200);
   return {
     defaultPerson: String(config.defaultPerson || 'user'),
     // Optional shared store: every Agent reads and writes the same session
     // memory instead of its own per-session history (used for QQ chats).
     sharedSessionId: String(config.sharedSessionId || '').trim(),
-    affinityMax: maxAffinity > 0 ? maxAffinity : 200,
+    affinityMax: maxAffinity > 0 ? maxAffinity : 300,
     affinityMin: minAffinity < 0 ? minAffinity : -200,
     // Deprecated: background compression no longer adds points immediately.
     backgroundBonus: [0, 1, 3, 5].includes(Number(config.backgroundBonus)) ? Number(config.backgroundBonus) : 1,
@@ -352,8 +371,10 @@ function createAffinityRoute({ manager, build, getOrigin, onEnabled, onDisabled,
       const resolveSession = (sessionId) => (typeof resolveMemorySession === 'function'
         ? resolveMemorySession(sessionId)
         : sessionId);
+      const dshArchived = dshArchivedSessionIds();
       const sessions = manager.list((sessionId) => manager.engineFor(resolveSession(sessionId)))
         .filter((item) => item.sessionId !== '__default__')
+        .filter((item) => !dshArchived.has(item.sessionId))
         .sort((a, b) => Number(b.sessionId === sharedSessionId) - Number(a.sessionId === sharedSessionId));
       const requested = url.searchParams.get('session') || sessions[0]?.sessionId;
       const engineSession = resolveSession(requested);
@@ -593,7 +614,8 @@ function createAffinityRoute({ manager, build, getOrigin, onEnabled, onDisabled,
             // 日志写不了也继续
           }
         }
-        const allPersons = engine.persons();
+        // 已归档的卡不再出现在列表里（归档就该从眼前消失）
+        const allPersons = engine.persons().filter((item) => item.state !== 'archived');
         // qq:shared 是没认出发送者时的临时桶，不是一个人，不该在列表里占一张卡。
         const persons = scope === 'qq'
           ? allPersons.filter((item) => String(item.personId).startsWith('qq:'))
@@ -1655,6 +1677,42 @@ export function apply(ctx, config = {}) {
       ctx.logger?.warn?.(`affinity-memory: lazy agent attach failed: ${error?.message ?? error}`);
     }
   };
+
+  // 会话被删或归档时，把插件这一侧的入口也撤掉（数据留在 trash，可恢复）。
+  ctx.on('session/removed', (session) => {
+    try {
+      const id = session?.id;
+      if (id && manager.archive(id)) {
+        ctx.logger?.info?.(`affinity-memory: session ${id} archived, panel entry hidden`);
+      }
+    } catch (error) {
+      ctx.logger?.warn?.(`affinity-memory: session archive hook failed: ${error?.message ?? error}`);
+    }
+  });
+
+  // DSH 侧「归档会话」走的是 workspace/session-archived，不是 session/removed。
+  // 归档了就把面板里那一条撤掉，取消归档再放回来；数据不动。
+  ctx.on('workspace/session-archived', (payload) => {
+    try {
+      const id = payload?.id ?? payload?.sessionId ?? payload?.session?.id;
+      if (id && manager.archive(id)) {
+        ctx.logger?.info?.(`affinity-memory: session ${id} archived, panel entry hidden`);
+      }
+    } catch (error) {
+      ctx.logger?.warn?.(`affinity-memory: archive hook failed: ${error?.message ?? error}`);
+    }
+  });
+
+  ctx.on('workspace/session-unarchiving', (payload) => {
+    try {
+      const id = payload?.id ?? payload?.sessionId ?? payload?.session?.id;
+      if (id && manager.unarchive?.(id)) {
+        ctx.logger?.info?.(`affinity-memory: session ${id} unarchived, panel entry restored`);
+      }
+    } catch (error) {
+      ctx.logger?.warn?.(`affinity-memory: unarchive hook failed: ${error?.message ?? error}`);
+    }
+  });
 
   // Fallback for live compositions that do not surface `agent/inbox/claimed`
   // to a plugin; de-duplication by message id makes double delivery harmless.
