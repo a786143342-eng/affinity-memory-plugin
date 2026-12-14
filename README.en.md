@@ -6,7 +6,7 @@
 
 - **In one sentence**: treat the size of an affinity change as a memory-salience signal; only words that actually land emotionally settle into long-term memory, everything else is settled per day.
 - **Where it lives**: a local plugin for DSH (DeepSeek Harness), package name `@local/dsh-affinity-memory`; the data only ever lands on your own machine.
-- **Status**: single-user private use, `0.58.1`, `node --test test/*.test.mjs` 156 passing.
+- **Status**: single-user private use, `0.59.0`, `node --test test/*.test.mjs` 156 passing.
 - **Read this first**: it cannot fix a context blow-up or an oversized session → see "What it cannot fix" below.
 
 How it looks in a freshly opened session: data is split per session, and that window has not accumulated anything yet, so it starts as an empty profile. All three screenshots below are from this newly opened window.
